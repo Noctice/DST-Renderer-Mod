@@ -2,10 +2,17 @@
 ** existing dbghelp import. No Lua, plugin host, engine or reporter init. */
 #include <stdarg.h>
 #include <wchar.h>
-#include "render_math.h"
-#include "hooks.h"
-#include "render.inc"
-#include "dbghelp_forward.inc"
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <emmintrin.h>
+#include "client.h"
+#include "mesh.h"
+#include "animation.inc"
+#include "install.inc"
 
 static wchar_t log_path[MAX_PATH];
 
@@ -38,9 +45,9 @@ static int render_supported(const wchar_t *name, const IMAGE_NT_HEADERS64 *nt)
          nt->Signature == IMAGE_NT_SIGNATURE &&
          nt->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
          nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
-         nt->FileHeader.TimeDateStamp == SJ_RENDER_TIMESTAMP &&
-         nt->OptionalHeader.SizeOfImage == SJ_RENDER_IMAGE_SIZE &&
-         nt->OptionalHeader.AddressOfEntryPoint == SJ_RENDER_ENTRY_POINT;
+         nt->FileHeader.TimeDateStamp == DR_RENDER_TIMESTAMP &&
+         nt->OptionalHeader.SizeOfImage == DR_RENDER_IMAGE_SIZE &&
+         nt->OptionalHeader.AddressOfEntryPoint == DR_RENDER_ENTRY_POINT;
 }
 
 static void render_init(void)
@@ -67,7 +74,7 @@ static void render_init(void)
                nt->OptionalHeader.AddressOfEntryPoint);
     return;
   }
-  disabled = getenv("STARVEJIT_DST_DISABLE");
+  disabled = getenv("DST_RENDERER_DISABLE");
   if (disabled && !strcmp(disabled, "1")) {
     render_log("DSTRender: disabled");
     return;
@@ -80,7 +87,6 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID reserved)
 {
   (void)reserved;
   if (reason == DLL_PROCESS_ATTACH) {
-    g_self_module = module;
     DisableThreadLibraryCalls(module);
     render_init();
   }
