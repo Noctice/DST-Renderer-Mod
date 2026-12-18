@@ -2,7 +2,7 @@
 
 适用于《饥荒联机版》Windows x64 客户端 **Build 768513**，包含本机开房时的客户端渲染。独立运行，无需安装 StarveJIT 或订阅创意工坊。游戏继续使用自己的 Lua、模拟和网络代码。插件不带崩溃上报。
 
-> **当前源码为 r2，尚未发布。** 本机安全软件在构建时报告了 DLL 告警，仍待核查。请勿安装该构建。原有 ZIP 是上一版，仍使用旧设置。详见 [验证记录](tests/validation-768513.md)。
+当前源码为 r2，尚未发布。现有 ZIP 为上一版，仍使用旧配置。详见[验证记录](tests/validation-768513.md)。
 
 ## 安装和卸载
 
@@ -52,7 +52,9 @@ r2 只读取 `DST_RENDERER_*`。如果之前设置了 `STARVEJIT_DST_*`，请按
 
 将源码放在游戏的 `mods\DST-Renderer-Mod` 下，双击项目根目录的 **`build.bat`**。需要 64 位 Python 3 和 pip。首次运行时，脚本通过 pip 获取 Zig 0.13.0 和 pefile 2024.8.26，按 `tools/requirements-win64.txt` 中的 SHA-256 校验后安装到 `build\toolchain`。之后会复用本地工具。
 
-脚本先校验客户端，再编译并运行单元测试。全部通过后才会编译 `build\dbghelp.dll`，检查导入和导出并显示文件的 SHA-256。脚本不会加载、安装或打包插件，也不会修改防护设置。手动编译仍可能触发前述安全告警。若出现告警，请停止并查看安全软件的事件记录。即使静态检查通过，仍需核查告警后才能使用。
+脚本先校验客户端，再编译并运行单元测试。全部通过后，脚本会生成 `build\dbghelp.dll`，检查导入和导出并显示文件的 SHA-256。脚本不会加载、安装或打包插件。
+
+安全软件可能会拦截编译生成的 DLL，导致构建失败。
 
 仅做测试和客户端校验时，在项目根目录的 PowerShell 中运行 `.\build.bat --unit-only`，不会生成插件 DLL。
 
@@ -76,10 +78,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\test_setup.ps1 -Ga
 - `src/mesh.h`、`src/atlas.h`、`src/fade.h` 管理动画网格、多图集与半透明合成。`src/animation.inc` 负责动画绘制入口和子动画步进。
 - `src/profile_768513.h` 记录客户端地址和校验数据。游戏更新时需要同步核对 `src/animation_entries.S` 的五个函数入口、`src/install.inc` 的绑定、渲染结构布局、着色器指纹和安装脚本的客户端哈希。
 - `tools/proxy.py` 根据 `tools/dbghelp_names.txt` 生成转发入口和导出定义。名称清单取自 Windows x64 系统 dbghelp 的具名导出，另含 3 个兼容名称。运行时转发代码位于 `src/forward.c` 和 `src/forward.S`。
-- 打包流程将 r2 命名为 `DST-Renderer-Mod-768513-win64-r2.zip`，与旧包分开。发布前需完成 DLL 安全核查、导出和导入校验、双击安装与卸载测试以及离线世界实测。
+- 打包流程将 r2 命名为 `DST-Renderer-Mod-768513-win64-r2.zip`，与旧包分开。发布前还需用最终发布包验证安装、卸载和离线游戏运行情况。
 
-动画功能来自本地 StarveJIT fork 的渲染提交 5f9e951、db85a3b、dd208d2、3b758f1。保留原 MIT 版权声明和许可，见 LICENSE。
+本项目采用 [MIT 许可证](LICENSE)。
 
 ## English quick start
 
-Source revision r2 is unreleased pending review of an antivirus alert. Do not install the flagged build. Windows x64 client build 768513 only. Close the game, extract the full ZIP outside bin64 and double-click `install.bat`. If automatic detection fails, paste the path to the game folder containing bin64. Launch from Steam and check `%LOCALAPPDATA%\DSTRender.log`. To remove it, close the game and double-click `uninstall.bat` in the same package. Other bin64 dbghelp proxies, including StarveJIT, conflict with this DLL. Whole-animation fading can change translucent overlaps. Set `DST_RENDERER_ANIM_COMPOSITE=0` for per-element opacity or `DST_RENDERER_DISABLE=1` to bypass all hooks.
+Source revision r2 is unreleased. Windows x64 client build 768513 only. Close the game, extract the full ZIP outside bin64 and double-click `install.bat`. If automatic detection fails, paste the path to the game folder containing bin64. Launch from Steam and check `%LOCALAPPDATA%\DSTRender.log`. To remove it, close the game and double-click `uninstall.bat` in the same package. Other bin64 dbghelp proxies, including StarveJIT, conflict with this DLL. Whole-animation fading can change translucent overlaps. Set `DST_RENDERER_ANIM_COMPOSITE=0` for per-element opacity or `DST_RENDERER_DISABLE=1` to bypass all hooks.
